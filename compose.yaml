@@ -1,0 +1,29 @@
+# cp .env.example .env && docker compose up -d --build
+name: hub
+
+services:
+  hub:
+    build: .
+    image: hub:${HUB_VERSION:-latest}
+    restart: unless-stopped
+    # Все настройки — из .env (см. .env.example)
+    env_file:
+      - path: .env
+        required: false
+    # Проекты на этой же машине доступны как http://host.docker.internal:<порт>
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      # Наружу — только через обратный прокси с HTTPS
+      - "127.0.0.1:${HUB_PORT:-8100}:8100"
+    volumes:
+      - ./data:/app/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
